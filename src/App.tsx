@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { CakeCustomizer } from './components/CakeCustomizer';
@@ -10,19 +10,72 @@ import { FAQSection } from './components/FAQSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { OrderModal } from './components/OrderModal';
+import { BlogPage } from './components/BlogPage';
 import { CustomCakeConfig, CakeOrder } from './types/cake';
 import { DEFAULT_CAKE_CONFIG } from './data/bakeryData';
 import { bakeryImages } from './assets/images';
 
+const BLOG_SLUG = '/best-puppy-cake-dog-cake-recipe';
+
+function isBlogRoute(): boolean {
+  const hash = window.location.hash.toLowerCase();
+  const path = window.location.pathname.toLowerCase();
+  return (
+    hash.includes('best-puppy-cake-dog-cake-recipe') ||
+    hash === '#/blog' ||
+    path.endsWith(BLOG_SLUG) ||
+    path.endsWith('/blog')
+  );
+}
+
 export default function App() {
   const [activeOrder, setActiveOrder] = useState<CakeOrder | null>(null);
   const [customizerConfig, setCustomizerConfig] = useState<CustomCakeConfig>(DEFAULT_CAKE_CONFIG);
+  const [activePage, setActivePage] = useState<'home' | 'blog'>(() =>
+    isBlogRoute() ? 'blog' : 'home'
+  );
+
+  useEffect(() => {
+    const handleRouteChange = () => {
+      setActivePage(isBlogRoute() ? 'blog' : 'home');
+    };
+    window.addEventListener('hashchange', handleRouteChange);
+    window.addEventListener('popstate', handleRouteChange);
+    return () => {
+      window.removeEventListener('hashchange', handleRouteChange);
+      window.removeEventListener('popstate', handleRouteChange);
+    };
+  }, []);
+
+  const handleOpenBlog = () => {
+    window.location.hash = `#${BLOG_SLUG}`;
+    setActivePage('blog');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGoHome = (sectionId?: string) => {
+    if (activePage !== 'home') {
+      window.location.hash = '#/';
+      setActivePage('home');
+      if (sectionId) {
+        setTimeout(() => {
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    if (sectionId) {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const handleScrollTo = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+    handleGoHome(id);
   };
 
   const handleLoadPreset = (presetConfig: Partial<CustomCakeConfig>) => {
@@ -45,38 +98,49 @@ export default function App() {
       </div>
 
       {/* 3-Zone Top Navigation */}
-      <Navbar onScrollTo={handleScrollTo} />
+      <Navbar
+        activePage={activePage}
+        onScrollTo={handleScrollTo}
+        onOpenBlog={handleOpenBlog}
+        onGoHome={() => handleGoHome()}
+      />
 
-      {/* Main Content Sections */}
+      {/* Main Content */}
       <main className="flex-1">
-        {/* 1. Hero Section */}
-        <Hero onScrollTo={handleScrollTo} />
+        {activePage === 'blog' ? (
+          <BlogPage onNavigateHome={handleGoHome} />
+        ) : (
+          <>
+            {/* 1. Hero Section */}
+            <Hero onScrollTo={handleScrollTo} />
 
-        {/* 2. Interactive Cake Customizer Studio */}
-        <CakeCustomizer
-          key={JSON.stringify(customizerConfig)}
-          initialConfig={customizerConfig}
-          defaultDoodleSampleUrl={bakeryImages.photoCake}
-          onOpenOrderModal={(order) => setActiveOrder(order)}
-        />
+            {/* 2. Interactive Cake Customizer Studio */}
+            <CakeCustomizer
+              key={JSON.stringify(customizerConfig)}
+              initialConfig={customizerConfig}
+              defaultDoodleSampleUrl={bakeryImages.photoCake}
+              onOpenOrderModal={(order) => setActiveOrder(order)}
+            />
 
-        {/* 3. Signature Ready-to-Order Collection */}
-        <SignatureCakes onLoadPreset={handleLoadPreset} />
+            {/* 3. Signature Ready-to-Order Collection */}
+            <SignatureCakes onLoadPreset={handleLoadPreset} />
 
-        {/* 4. Our Story (Adelaide DINK doodle owners & SA Sourcing) */}
-        <OurStory />
+            {/* 4. Our Story (Adelaide DINK doodle owners & SA Sourcing) */}
+            <OurStory />
 
-        {/* 5. Hall of Paws (Testimonials & Gallery) */}
-        <HallOfPaws />
+            {/* 5. Hall of Paws (Testimonials & Gallery) */}
+            <HallOfPaws />
 
-        {/* 6. Adelaide Metro Delivery Checker */}
-        <DeliveryChecker />
+            {/* 6. Adelaide Metro Delivery Checker */}
+            <DeliveryChecker />
 
-        {/* 7. Frequently Asked Questions */}
-        <FAQSection />
+            {/* 7. Frequently Asked Questions */}
+            <FAQSection />
 
-        {/* 8. Contact Us Section */}
-        <ContactSection />
+            {/* 8. Contact Us Section */}
+            <ContactSection />
+          </>
+        )}
       </main>
 
       {/* Order Confirmation Modal with Confetti & Party Pass */}
@@ -86,7 +150,7 @@ export default function App() {
       />
 
       {/* Footer */}
-      <Footer onScrollTo={handleScrollTo} />
+      <Footer onScrollTo={handleScrollTo} onOpenBlog={handleOpenBlog} />
     </div>
   );
 }

@@ -2,9 +2,10 @@ import React from 'react';
 
 interface FooterProps {
   onScrollTo: (id: string) => void;
+  onOpenBlog: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onScrollTo }) => {
+export const Footer: React.FC<FooterProps> = ({ onScrollTo, onOpenBlog }) => {
   return (
     <footer className="bg-[#241F1C] text-stone-300 py-16 border-t border-stone-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -63,6 +64,15 @@ export const Footer: React.FC<FooterProps> = ({ onScrollTo }) => {
                   className="hover:text-white transition-colors cursor-pointer"
                 >
                   Adelaide Metro Delivery
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenBlog}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Puppy Cake Recipe Blog
                 </button>
               </li>
             </ul>
